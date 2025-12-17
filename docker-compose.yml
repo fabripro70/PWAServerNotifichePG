@@ -1,0 +1,63 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pwa
+      POSTGRES_USER: pwa
+      POSTGRES_PASSWORD: pwa
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      STATIC_DIR: /app/frontend
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: pwa
+      PGUSER: pwa
+      PGPASSWORD: pwa
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:you@example.com}
+    restart: unless-stopped
+
+  app-dev:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "cd server && npm ci && npx nodemon index.js"
+    depends_on:
+      - db
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      STATIC_DIR: /app/frontend
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: pwa
+      PGUSER: pwa
+      PGPASSWORD: pwa
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:you@example.com}
+    volumes:
+      - ./server:/app/server
+      - ./frontend:/app/frontend
+      - /app/server/node_modules
+    profiles: ["dev"]
+
+volumes:
+  pgdata:
